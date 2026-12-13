@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/.svelte-kit
+apps/*/build
+apps/*/static/engine
+packages/shared/engine
+apps/*/test-results
+apps/*/playwright-report
+infra
+*.db*
+.env*

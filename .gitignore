@@ -10,3 +10,9 @@ build/
 apps/*/static/engine/
 test-results/
 playwright-report/
+.env.local
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/terraform.tfstate*
+infra/*.tfvars
+infra/*.plan

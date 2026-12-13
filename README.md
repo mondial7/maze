@@ -51,6 +51,18 @@ AI is off until a role has a model, for example:
 Any role can use another provider (`openai`, `openrouter`, `gemini`, `huggingface`):
 see [server/README.md](server/README.md) for every variable.
 
+## Deploy (Hetzner)
+
+One small server, Caddy in front, the same pattern as the other mondspace apps.
+
+    cd infra && HCLOUD_TOKEN=$(cat ~/.mondspace/hcloud-token) terraform apply     # once
+    ssh root@<ipv4> 'bash -s' < scripts/setup-server.sh                           # once
+    scripts/deploy.sh                                                             # every release
+
+`deploy.sh` builds the image here, loads it on the server over SSH, and
+streams the secrets (sops, `~/.mondspace/maze/secrets.yaml`, never in this
+repository) into tmpfs there. Redeploy after a server reboot.
+
 ## Develop
 
     npm run dev:play          # Play on :5173, proxies /api to :8080

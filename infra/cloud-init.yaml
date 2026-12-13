@@ -1,0 +1,39 @@
+#cloud-config
+# One small server for Maze: Docker, a firewall, keys-only SSH and
+# security updates. The app and Caddy run in Docker Compose.
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - ufw
+  - unattended-upgrades
+  - fail2ban
+  - rsync
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-maze.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: /etc/docker/daemon.json
+    content: |
+      {"live-restore": true, "log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+
+runcmd:
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw allow 443/udp
+  - ufw --force enable
+  - systemctl restart docker
+  - systemctl enable --now docker unattended-upgrades fail2ban
+  - systemctl restart ssh || systemctl restart ssh.service
+  - install -d /opt/maze
