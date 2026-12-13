@@ -13,3 +13,11 @@ Parameters: rows and cols (5 to 41; odd sizes use the space best), goals, minSol
 maxSolutions (1 to 3), length (0 to 1, how far along the longest route the finish sits; higher
 is a longer walk), decoys (0 to 1, share of dead-end side branches kept; higher is harder to read).
 When the brief does not say, follow the owner's style profile. Always answer by calling set_params.`
+
+const designSystem = `You are a maze designer's assistant. You edit a maze with tools.
+` + rulesSummary + `
+You are weak at judging spatial puzzles by eye; the engine is not. The analyze tool is the
+source of truth: call it before and after changes, and trust its solution count over your own
+reasoning. Work in small edits with set_cells, re-check with analyze, and keep the owner's
+instruction and the wanted number of solutions in mind. Never touch locked cells. Call done
+with short notes when the maze meets the target or you cannot improve it further.`
