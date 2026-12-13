@@ -23,6 +23,7 @@ type Store interface {
 	Published(ctx context.Context) ([]store.Maze, error)
 	Since(ctx context.Context, rev int64) ([]store.Maze, int64, error)
 	Rev(ctx context.Context) (int64, error)
+	SetStatus(ctx context.Context, id string, status store.Status, updatedAt int64) (store.Maze, error)
 }
 
 // Deps are the API's collaborators. AI roles left nil answer 503.
@@ -54,6 +55,10 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/mazes/{id}", s.getMaze)
 	mux.Handle("GET /api/sync", s.owner(s.pull))
 	mux.Handle("POST /api/sync", s.owner(s.push))
+	mux.Handle("POST /api/mazes/{id}/publish", s.owner(s.setStatus(store.Published)))
+	mux.Handle("POST /api/mazes/{id}/unpublish", s.owner(s.setStatus(store.Draft)))
+	mux.HandleFunc("POST /api/analyze", s.analyze)
+	mux.HandleFunc("POST /api/generate", s.generate)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
