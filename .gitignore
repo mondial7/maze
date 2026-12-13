@@ -5,6 +5,8 @@ wasm_exec.js
 .svelte-kit/
 build/
 *.db
+*.db-wal
+*.db-shm
 apps/*/static/engine/
 test-results/
 playwright-report/
