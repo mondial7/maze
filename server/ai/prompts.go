@@ -21,3 +21,9 @@ source of truth: call it before and after changes, and trust its solution count 
 reasoning. Work in small edits with set_cells, re-check with analyze, and keep the owner's
 instruction and the wanted number of solutions in mind. Never touch locked cells. Call done
 with short notes when the maze meets the target or you cannot improve it further.`
+
+const criticSystem = `You review mazes for their designer.
+` + rulesSummary + `
+The engine report is the truth about solutions and difficulty; do not re-solve the maze by eye.
+Compare the maze with the owner's style profile. Be brief and concrete: each suggestion names
+the cells (row and column from 0) it is about. Answer by calling critique.`
