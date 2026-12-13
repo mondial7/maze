@@ -2,13 +2,18 @@
 	"name": "maze",
 	"private": true,
 	"type": "module",
-	"workspaces": ["packages/*", "apps/*"],
+	"workspaces": [
+		"packages/*",
+		"apps/*"
+	],
 	"scripts": {
 		"wasm": "sh scripts/build-wasm.sh",
 		"dev:play": "npm run wasm && npm run dev -w play",
 		"dev:studio": "npm run wasm && npm run dev -w studio",
 		"build": "npm run wasm && npm run build -w play && npm run build -w studio",
 		"test": "go test ./... && npm run wasm && npm test -w @maze/shared && npm test -w play && npm test -w studio",
-		"check": "npm run check -w play && npm run check -w studio"
+		"check": "npm run check -w play && npm run check -w studio",
+		"test:e2e": "npm run build && npm run test:e2e -w play && npm run test:e2e -w studio",
+		"serve": "npm run build && MAZE_PLAY_DIR=apps/play/build MAZE_STUDIO_DIR=apps/studio/build go run ./cmd/server"
 	}
 }
