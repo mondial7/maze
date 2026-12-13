@@ -28,6 +28,7 @@
 		solutions = [],
 		locked = [],
 		marks = [],
+		cursor,
 		showStart = true,
 		label = 'Maze board',
 		describedby,
@@ -45,6 +46,8 @@
 		solutions?: Pos[][];
 		locked?: Pos[];
 		marks?: Pos[];
+		/** The keyboard cursor, for editing without a pointer. */
+		cursor?: Pos;
 		showStart?: boolean;
 		label?: string;
 		describedby?: string;
@@ -180,6 +183,10 @@
 		<polyline class="plan" points={planLine} />
 	{/if}
 
+	{#if cursor}
+		<rect class="cursor" x={cursor[1] * cell + 1.5} y={cursor[0] * cell + 1.5} width={cell - 3} height={cell - 3} rx={cell * 0.16} />
+	{/if}
+
 	{#if player}
 		<circle class="player" r={cell * 0.3} style:transform="translate({player[1] * cell + cell / 2}px, {player[0] * cell + cell / 2}px)" />
 	{/if}
@@ -242,6 +249,12 @@
 		stroke: var(--locked);
 		stroke-width: 2;
 		stroke-dasharray: 4 3;
+	}
+
+	.cursor {
+		fill: none;
+		stroke: var(--plan);
+		stroke-width: 3;
 	}
 
 	.mark {
