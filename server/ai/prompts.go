@@ -1,0 +1,15 @@
+package ai
+
+// Prompts are short on purpose: the engine is the judge of every maze, not the model.
+
+const rulesSummary = `Maze rules: a grid of cells, # wall, . path, o goal, S start, F finish. The player walks
+from S to F one orthogonal step at a time. Every cell left behind becomes a wall, so no cell is
+visited twice. Every goal must be collected before stepping on F; stepping on F early loses, and
+a dead end loses. A valid maze has exactly one S, one F, and 1 to 3 solutions.`
+
+const briefSystem = `You turn a maze designer's brief into parameters for a maze generator.
+` + rulesSummary + `
+Parameters: rows and cols (5 to 41; odd sizes use the space best), goals, minSolutions and
+maxSolutions (1 to 3), length (0 to 1, how far along the longest route the finish sits; higher
+is a longer walk), decoys (0 to 1, share of dead-end side branches kept; higher is harder to read).
+When the brief does not say, follow the owner's style profile. Always answer by calling set_params.`
