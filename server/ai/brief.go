@@ -60,7 +60,7 @@ func (b *Briefer) Brief(ctx context.Context, text string, profile style.Profile)
 		Messages:  []Message{{Role: User, Text: fmt.Sprintf("Owner's style profile: %s\n\nBrief: %s", prof, text)}},
 		Tools:     []Tool{paramsTool},
 		ForceTool: paramsTool.Name,
-		MaxTokens: 1024,
+		MaxTokens: maxTokens,
 	}
 	var lastErr error
 	for range 2 {
@@ -73,7 +73,7 @@ func (b *Briefer) Brief(ctx context.Context, text string, profile style.Profile)
 			return p, nil
 		}
 		lastErr = err
-		req.Messages = append(req.Messages, Message{Role: Assistant, Text: resp.Text, ToolCalls: resp.ToolCalls})
+		req.Messages = append(req.Messages, resp.AssistantMessage())
 		if call == nil {
 			req.Messages = append(req.Messages, Message{Role: User, Text: "That was invalid: call set_params with the parameters."})
 			continue

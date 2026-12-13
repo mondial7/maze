@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -141,5 +142,15 @@ func TestDesignRejectsBadRequest(t *testing.T) {
 				t.Errorf("model was called for a bad request")
 			}
 		})
+	}
+}
+
+func TestDesignReplaysOpaqueAssistantContent(t *testing.T) {
+	first := analyze
+	first.Opaque = json.RawMessage(`{"provider":"blocks"}`)
+	_, m := design(t, []Response{first, done}, DesignRequest{Rows: []string{"S.F"}, Min: 1, Max: 1})
+	replayed := m.requests[1].Messages[1]
+	if replayed.Role != Assistant || string(replayed.Opaque) != `{"provider":"blocks"}` {
+		t.Errorf("assistant message = %+v, want the response's opaque content", replayed)
 	}
 }

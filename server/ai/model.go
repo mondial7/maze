@@ -30,12 +30,15 @@ const (
 )
 
 // Message is one entry of the conversation. An assistant message may carry tool calls;
-// the user message after it carries their results.
+// the user message after it carries their results. Opaque is copied from the Response an
+// assistant message came from: an adapter may use it to replay the provider's own content
+// (such as thinking blocks) unchanged.
 type Message struct {
 	Role        Speaker
 	Text        string
 	ToolCalls   []ToolCall
 	ToolResults []ToolResult
+	Opaque      json.RawMessage
 }
 
 // Tool is a function the model may call. Schema is a JSON schema of its input object.
@@ -63,4 +66,10 @@ type ToolResult struct {
 type Response struct {
 	Text      string
 	ToolCalls []ToolCall
+	Opaque    json.RawMessage // provider content to replay; roles copy it into the next assistant Message
+}
+
+// AssistantMessage is the message to append to the conversation after resp.
+func (resp Response) AssistantMessage() Message {
+	return Message{Role: Assistant, Text: resp.Text, ToolCalls: resp.ToolCalls, Opaque: resp.Opaque}
 }

@@ -99,11 +99,11 @@ func (d *Designer) Design(ctx context.Context, req DesignRequest) (DesignResult,
 	msgs := []Message{{Role: User, Text: prompt}}
 	notes := ""
 	for range maxDesignTurns {
-		resp, err := d.model.Complete(ctx, Request{System: designSystem, Messages: msgs, Tools: designTools, MaxTokens: 4096})
+		resp, err := d.model.Complete(ctx, Request{System: designSystem, Messages: msgs, Tools: designTools, MaxTokens: maxTokens})
 		if err != nil {
 			return DesignResult{}, fmt.Errorf("design: %w", err)
 		}
-		msgs = append(msgs, Message{Role: Assistant, Text: resp.Text, ToolCalls: resp.ToolCalls})
+		msgs = append(msgs, resp.AssistantMessage())
 		if len(resp.ToolCalls) == 0 {
 			notes = resp.Text
 			break

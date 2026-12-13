@@ -1,5 +1,8 @@
 package ai
 
+// maxTokens leaves room for models that think before they answer; thinking counts against it.
+const maxTokens = 16000
+
 // Prompts are short on purpose: the engine is the judge of every maze, not the model.
 
 const rulesSummary = `Maze rules: a grid of cells, # wall, . path, o goal, S start, F finish. The player walks

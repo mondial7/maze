@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -99,5 +100,17 @@ func TestGenerateCheck(t *testing.T) {
 				t.Errorf("GenerateCheck = %v, want %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestBriefReplaysOpaqueOnRetry(t *testing.T) {
+	bad := call("set_params", map[string]any{"rows": 2})
+	bad.Opaque = json.RawMessage(`"x"`)
+	m := &fakeModel{script: []Response{bad, call("set_params", goodParams)}}
+	if _, err := NewBriefer(m, badRows).Brief(context.Background(), "b", style.Profile{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.requests[1].Messages[1]; string(got.Opaque) != `"x"` {
+		t.Errorf("retry assistant message = %+v, want opaque replayed", got)
 	}
 }

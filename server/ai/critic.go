@@ -76,7 +76,7 @@ func (c *Critic) Critique(ctx context.Context, m *engine.Maze, r engine.Report, 
 		Messages:  []Message{{Role: User, Text: prompt}},
 		Tools:     []Tool{critiqueTool},
 		ForceTool: critiqueTool.Name,
-		MaxTokens: 2048,
+		MaxTokens: maxTokens,
 	})
 	if err != nil {
 		return Critique{}, fmt.Errorf("critique: %w", err)
