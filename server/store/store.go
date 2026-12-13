@@ -127,3 +127,59 @@ func (s *Store) GetMaze(ctx context.Context, id string) (Maze, error) {
 	}
 	return m, err
 }
+
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func queryMazes(ctx context.Context, q querier, query string, args ...any) ([]Maze, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Maze{}
+	for rows.Next() {
+		m, err := scanMaze(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// Published returns the mazes players can see, oldest change first.
+func (s *Store) Published(ctx context.Context) ([]Maze, error) {
+	return queryMazes(ctx, s.db, `SELECT `+mazeCols+` FROM mazes WHERE status = ? AND deleted = 0 ORDER BY rev`, Published)
+}
+
+// Since returns every maze written after rev, tombstones included, and the current rev.
+func (s *Store) Since(ctx context.Context, rev int64) ([]Maze, int64, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, 0, err
+	}
+	defer tx.Rollback()
+	var cur int64
+	if err := tx.QueryRowContext(ctx, `SELECT rev FROM meta WHERE id = 1`).Scan(&cur); err != nil {
+		return nil, 0, fmt.Errorf("current rev: %w", err)
+	}
+	out, err := queryMazes(ctx, tx, `SELECT `+mazeCols+` FROM mazes WHERE rev > ? ORDER BY rev`, rev)
+	return out, cur, err
+}
+
+// SetStatus publishes or unpublishes a maze. updatedAt is stamped so the change wins over
+// older edits still on their way from a client.
+func (s *Store) SetStatus(ctx context.Context, id string, status Status, updatedAt int64) (Maze, error) {
+	m, err := s.GetMaze(ctx, id)
+	if err != nil {
+		return Maze{}, err
+	}
+	if m.Deleted {
+		return Maze{}, fmt.Errorf("maze %s is deleted: %w", id, ErrNotFound)
+	}
+	m.Status, m.UpdatedAt = status, max(updatedAt, m.UpdatedAt)
+	m, _, err = s.PutMaze(ctx, m)
+	return m, err
+}
