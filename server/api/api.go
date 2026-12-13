@@ -1,0 +1,128 @@
+// Package api is the HTTP API of the Maze server: public mazes, the owner's sync, publishing,
+// engine tools and the AI roles, plus the two app builds.
+package api
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/mondial7/maze/server/store"
+)
+
+// Store is what the API needs from storage.
+type Store interface {
+	PutMaze(ctx context.Context, m store.Maze) (store.Maze, bool, error)
+	GetMaze(ctx context.Context, id string) (store.Maze, error)
+	Published(ctx context.Context) ([]store.Maze, error)
+	Since(ctx context.Context, rev int64) ([]store.Maze, int64, error)
+	Rev(ctx context.Context) (int64, error)
+}
+
+// Deps are the API's collaborators. AI roles left nil answer 503.
+type Deps struct {
+	Store       Store
+	Token       string   // the owner's bearer token; empty disables owner access
+	CORSOrigins []string // origins allowed to call the API from another origin
+	Now         func() time.Time
+	NewID       func() string
+	Log         *slog.Logger
+}
+
+type server struct{ Deps }
+
+// New returns the API handler.
+func New(d Deps) http.Handler {
+	if d.Now == nil {
+		d.Now = time.Now
+	}
+	if d.Log == nil {
+		d.Log = slog.New(slog.DiscardHandler)
+	}
+	s := &server{d}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+	mux.Handle("GET /api/sync", s.owner(s.pull))
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "no such endpoint")
+	})
+	return s.cors(mux)
+}
+
+// owner lets only requests with the owner's token through.
+func (s *server) owner(h http.HandlerFunc) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.isOwner(r) {
+			writeError(w, http.StatusUnauthorized, "owner token required")
+			return
+		}
+		h(w, r)
+	})
+}
+
+func (s *server) isOwner(r *http.Request) bool {
+	if s.Token == "" {
+		return false
+	}
+	got := []byte(r.Header.Get("Authorization"))
+	want := []byte("Bearer " + s.Token)
+	return subtle.ConstantTimeCompare(got, want) == 1
+}
+
+func (s *server) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin != "" && strings.HasPrefix(r.URL.Path, "/api/") && slices.Contains(s.CORSOrigins, origin) {
+			h := w.Header()
+			h.Set("Access-Control-Allow-Origin", origin)
+			h.Add("Vary", "Origin")
+			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v) // the client went away; nothing left to do
+}
+
+func writeError(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+// fail answers 404 for missing records and 500 for anything else, logging the latter.
+func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	s.Log.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal error")
+}
+
+// maxBody bounds request bodies.
+const maxBody = 8 << 20
+
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	if err := dec.Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad JSON: "+err.Error())
+		return false
+	}
+	return true
+}
