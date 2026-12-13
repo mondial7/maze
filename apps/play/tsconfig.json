@@ -3,5 +3,12 @@
 	"compilerOptions": {
 		"strict": true
 	},
-	"include": ["src", "vite.config.ts"]
+	"include": [
+		"src",
+		"vite.config.ts"
+	],
+	"exclude": [
+		"src/service-worker.ts",
+		"src/service-worker"
+	]
 }

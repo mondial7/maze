@@ -5,3 +5,4 @@ wasm_exec.js
 .svelte-kit/
 build/
 *.db
+apps/*/static/engine/
