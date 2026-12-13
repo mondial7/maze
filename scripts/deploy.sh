@@ -27,7 +27,7 @@ secrets=${MAZE_SECRETS:-$HOME/.mondspace/maze/secrets.yaml}
 usage() { echo "usage: $0 [<tag or commit>]" >&2; exit 2; }
 
 send() {
-  local ref=${1:-HEAD} commit tag build
+  local ref=${1:-HEAD} commit tag
   : "${MAZE_SSH:?set MAZE_SSH, for example maze@maze.mondspace.com}"
   commit=$(git -C "$root" rev-parse --verify -q "$ref^{commit}") || { echo "no such commit: $ref" >&2; exit 1; }
   if [ "$ref" = HEAD ] && [ -n "$(git -C "$root" status --porcelain)" ]; then
@@ -38,7 +38,7 @@ send() {
 
   echo "== building maze:$tag for linux/amd64"
   # From a clean export of the commit, so nothing uncommitted ships.
-  build=$(mktemp -d)
+  build=$(mktemp -d)  # global: the EXIT trap runs after this function returns
   trap 'rm -rf "$build"' EXIT
   git -C "$root" archive "$commit" | tar -x -C "$build"
   docker buildx build --quiet --platform linux/amd64 -t "maze:$tag" --load "$build" >/dev/null
