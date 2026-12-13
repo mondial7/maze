@@ -6,6 +6,7 @@
 	let entries = $state<Entry[]>([]);
 
 	$effect(() => {
+		void app.libraryVersion;
 		if (app.store) loadCatalog(app.store).then((e) => (entries = e));
 	});
 

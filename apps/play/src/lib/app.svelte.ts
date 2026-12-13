@@ -24,6 +24,8 @@ class App {
 	settings = $state<Settings>({ ...DEFAULTS });
 	online = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
 	error = $state('');
+	/** Bumps when the library arrives from the server, so lists redraw. */
+	libraryVersion = $state(0);
 	api = new ApiClient();
 	private started?: Promise<void>;
 
@@ -36,7 +38,10 @@ class App {
 				this.settings = { ...DEFAULTS, ...(await store.getSetting<Partial<Settings>>('play', {})) };
 				this.store = store;
 				this.engine = engine;
-				if (this.online) pullLibrary(store, this.api).catch(() => {});
+				if (this.online)
+					pullLibrary(store, this.api)
+						.then((n) => n > 0 && this.libraryVersion++)
+						.catch(() => {});
 			} catch (e) {
 				this.error = e instanceof Error ? e.message : String(e);
 			}
