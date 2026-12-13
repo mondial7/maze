@@ -33,7 +33,8 @@ type Params struct {
 	Seed         uint64       `json:"seed"`
 }
 
-func (p Params) validate() error {
+// Validate reports whether the request can ever be met, wrapping ErrBadParams when not.
+func (p Params) Validate() error {
 	switch {
 	case p.Rows < 5 || p.Cols < 5:
 		return fmt.Errorf("%dx%d is below 5x5: %w", p.Rows, p.Cols, ErrBadParams)
@@ -52,7 +53,7 @@ func (p Params) validate() error {
 // decoys asked for, and opens loops when more than one solution is wanted. The solver checks
 // every candidate; the same Params always give the same maze.
 func Generate(p Params) (*Maze, error) {
-	if err := p.validate(); err != nil {
+	if err := p.Validate(); err != nil {
 		return nil, err
 	}
 	if p.Name == "" {

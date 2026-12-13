@@ -5,22 +5,19 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/mondial7/maze/engine"
 	"github.com/mondial7/maze/server/ai"
 	"github.com/mondial7/maze/server/store"
 )
 
-// cellChars is the v1 text form, in engine.Cell order (Path, Wall, Goal, Start, Finish).
-const cellChars = ".#oSF"
-
+// cellOf reads one cell of the v1 text form, using the engine's own parser.
 func cellOf(s string) (engine.Cell, error) {
-	i := strings.Index(cellChars, s)
-	if len(s) != 1 || i < 0 {
+	r := []rune(s)
+	if len(r) != 1 {
 		return 0, fmt.Errorf("unknown cell %q", s)
 	}
-	return engine.Cell(i), nil
+	return engine.CellFromChar(r[0])
 }
 
 func (s *server) setStatus(status store.Status) http.HandlerFunc {

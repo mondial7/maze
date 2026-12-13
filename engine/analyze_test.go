@@ -87,3 +87,21 @@ func TestDifficulty_MarshalsAsAWord(t *testing.T) {
 		t.Errorf("Marshal = %s, want difficulty as \"hard\"", data)
 	}
 }
+
+func TestReport_RoundTripsThroughJSON(t *testing.T) {
+	in := Report{Solutions: 2, Difficulty: Hard}
+	data, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out Report
+	if err := json.Unmarshal(data, &out); err != nil {
+		t.Fatalf("Unmarshal: %v", err)
+	}
+	if out.Difficulty != Hard || out.Solutions != 2 {
+		t.Errorf("round trip = %+v, want %+v", out, in)
+	}
+	if err := json.Unmarshal([]byte(`{"difficulty":"impossible"}`), &out); err == nil {
+		t.Errorf("unknown difficulty gave no error")
+	}
+}

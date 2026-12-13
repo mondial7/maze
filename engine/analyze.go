@@ -1,5 +1,7 @@
 package engine
 
+import "fmt"
+
 // Difficulty is a rough rating from how hard the solver had to search.
 type Difficulty uint8
 
@@ -106,3 +108,14 @@ func rate(effort float64, complete bool) Difficulty {
 
 // MarshalText writes the rating as its word, so JSON reads "hard" and not 3.
 func (d Difficulty) MarshalText() ([]byte, error) { return []byte(d.String()), nil }
+
+// UnmarshalText reads the rating back from its word.
+func (d *Difficulty) UnmarshalText(text []byte) error {
+	for i := Unsolvable; i <= Expert; i++ {
+		if i.String() == string(text) {
+			*d = i
+			return nil
+		}
+	}
+	return fmt.Errorf("unknown difficulty %q", text)
+}

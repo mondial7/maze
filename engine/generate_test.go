@@ -123,3 +123,14 @@ func TestGenerate_RejectsImpossibleRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestParams_Validate(t *testing.T) {
+	if err := defaultParams().Validate(); err != nil {
+		t.Errorf("Validate(default) = %v, want nil", err)
+	}
+	p := defaultParams()
+	p.MaxSolutions = 9
+	if err := p.Validate(); !errors.Is(err, ErrBadParams) {
+		t.Errorf("Validate(max 9) = %v, want ErrBadParams", err)
+	}
+}
