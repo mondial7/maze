@@ -47,6 +47,22 @@ CREATE TABLE IF NOT EXISTS mazes (
 	deleted INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mazes_rev ON mazes (rev);
+CREATE TABLE IF NOT EXISTS reviews (
+	id TEXT PRIMARY KEY,
+	maze TEXT NOT NULL,
+	report TEXT NOT NULL,
+	source TEXT NOT NULL,
+	state TEXT NOT NULL,
+	created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS jobs (
+	id TEXT PRIMARY KEY,
+	brief TEXT NOT NULL,
+	count INTEGER NOT NULL,
+	done INTEGER NOT NULL,
+	state TEXT NOT NULL,
+	error TEXT NOT NULL
+);
 `
 
 // Store is a SQLite database of mazes.
@@ -84,6 +100,14 @@ func (s *Store) PutMaze(ctx context.Context, m Maze) (Maze, bool, error) {
 		return Maze{}, false, err
 	}
 	defer tx.Rollback()
+	m, ok, err := putMaze(ctx, tx, m)
+	if err != nil || !ok {
+		return m, ok, err
+	}
+	return m, true, tx.Commit()
+}
+
+func putMaze(ctx context.Context, tx *sql.Tx, m Maze) (Maze, bool, error) {
 	cur, err := scanMaze(tx.QueryRowContext(ctx, `SELECT `+mazeCols+` FROM mazes WHERE id = ?`, m.ID))
 	switch {
 	case err == nil && cur.UpdatedAt > m.UpdatedAt:
@@ -104,7 +128,7 @@ func (s *Store) PutMaze(ctx context.Context, m Maze) (Maze, bool, error) {
 	if err != nil {
 		return Maze{}, false, fmt.Errorf("put maze %s: %w", m.ID, err)
 	}
-	return m, true, tx.Commit()
+	return m, true, nil
 }
 
 const mazeCols = `id, name, maze, status, rev, updated_at, deleted`
