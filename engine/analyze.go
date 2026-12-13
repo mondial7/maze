@@ -103,3 +103,6 @@ func rate(effort float64, complete bool) Difficulty {
 		return Easy
 	}
 }
+
+// MarshalText writes the rating as its word, so JSON reads "hard" and not 3.
+func (d Difficulty) MarshalText() ([]byte, error) { return []byte(d.String()), nil }

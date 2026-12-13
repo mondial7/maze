@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -73,5 +75,15 @@ func TestAnalyze_RatesDifficulty(t *testing.T) {
 				t.Errorf("Difficulty = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestDifficulty_MarshalsAsAWord(t *testing.T) {
+	data, err := json.Marshal(Report{Difficulty: Hard})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"difficulty":"hard"`) {
+		t.Errorf("Marshal = %s, want difficulty as \"hard\"", data)
 	}
 }
