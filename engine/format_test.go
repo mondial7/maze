@@ -65,3 +65,15 @@ func TestMaze_UnmarshalRejectsUnknownVersionsAndBadGrids(t *testing.T) {
 		})
 	}
 }
+
+func TestCellFromChar(t *testing.T) {
+	for i, ch := range "#.oSF" {
+		want := []Cell{Wall, Path, Goal, Start, Finish}[i]
+		if got, err := CellFromChar(ch); err != nil || got != want {
+			t.Errorf("CellFromChar(%q) = %v, %v, want %v", ch, got, err, want)
+		}
+	}
+	if _, err := CellFromChar('?'); !errors.Is(err, ErrUnknownCell) {
+		t.Errorf("CellFromChar('?') error = %v, want ErrUnknownCell", err)
+	}
+}

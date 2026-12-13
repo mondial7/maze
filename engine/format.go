@@ -17,14 +17,23 @@ func ParseRows(name string, rows []string) (*Maze, error) {
 	grid := make([][]Cell, len(rows))
 	for r, row := range rows {
 		for c, ch := range row {
-			i := strings.IndexRune(cellChars, ch)
-			if i < 0 {
-				return nil, fmt.Errorf("cell %d,%d = %q: %w", r, c, ch, ErrUnknownCell)
+			cell, err := CellFromChar(ch)
+			if err != nil {
+				return nil, fmt.Errorf("cell %d,%d: %w", r, c, err)
 			}
-			grid[r] = append(grid[r], Cell(i))
+			grid[r] = append(grid[r], cell)
 		}
 	}
 	return NewMaze(name, grid)
+}
+
+// CellFromChar reads one character of the text form.
+func CellFromChar(ch rune) (Cell, error) {
+	i := strings.IndexRune(cellChars, ch)
+	if i < 0 {
+		return 0, fmt.Errorf("%q: %w", ch, ErrUnknownCell)
+	}
+	return Cell(i), nil
 }
 
 // Text returns the maze in its text form.
