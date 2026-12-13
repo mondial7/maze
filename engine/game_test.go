@@ -6,21 +6,10 @@ import (
 	"testing"
 )
 
-// mustMaze builds a maze from rows of characters: # wall, . path, o goal, S start, F finish.
+// mustMaze builds a maze from its text form: # wall, . path, o goal, S start, F finish.
 func mustMaze(t *testing.T, rows ...string) *Maze {
 	t.Helper()
-	cells := map[rune]Cell{'#': Wall, '.': Path, 'o': Goal, 'S': Start, 'F': Finish}
-	grid := make([][]Cell, len(rows))
-	for r, row := range rows {
-		for _, ch := range row {
-			c, ok := cells[ch]
-			if !ok {
-				t.Fatalf("mustMaze: unknown character %q", ch)
-			}
-			grid[r] = append(grid[r], c)
-		}
-	}
-	m, err := NewMaze("test", grid)
+	m, err := ParseRows("test", rows)
 	if err != nil {
 		t.Fatalf("mustMaze: %v", err)
 	}
