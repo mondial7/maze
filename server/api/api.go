@@ -24,6 +24,11 @@ type Store interface {
 	Since(ctx context.Context, rev int64) ([]store.Maze, int64, error)
 	Rev(ctx context.Context) (int64, error)
 	SetStatus(ctx context.Context, id string, status store.Status, updatedAt int64) (store.Maze, error)
+	PendingReviews(ctx context.Context) ([]store.Review, error)
+	GetReview(ctx context.Context, id string) (store.Review, error)
+	AcceptReview(ctx context.Context, id string, m store.Maze) (store.Maze, error)
+	DropReview(ctx context.Context, id string) error
+	GetJob(ctx context.Context, id string) (store.Job, error)
 }
 
 // Deps are the API's collaborators. AI roles left nil answer 503.
@@ -34,6 +39,10 @@ type Deps struct {
 	Now         func() time.Time
 	NewID       func() string
 	Log         *slog.Logger
+	Briefer     Briefer
+	Designer    Designer
+	Critic      Critic
+	Batcher     Batcher
 }
 
 type server struct{ Deps }
@@ -59,6 +68,15 @@ func New(d Deps) http.Handler {
 	mux.Handle("POST /api/mazes/{id}/unpublish", s.owner(s.setStatus(store.Draft)))
 	mux.HandleFunc("POST /api/analyze", s.analyze)
 	mux.HandleFunc("POST /api/generate", s.generate)
+	mux.Handle("GET /api/style", s.owner(s.style))
+	mux.Handle("POST /api/ai/brief", s.owner(s.brief))
+	mux.Handle("POST /api/ai/design", s.owner(s.design))
+	mux.Handle("POST /api/ai/critique", s.owner(s.critique))
+	mux.Handle("POST /api/ai/batch", s.owner(s.startBatch))
+	mux.Handle("GET /api/ai/batch/{id}", s.owner(s.getJob))
+	mux.Handle("GET /api/review", s.owner(s.pendingReviews))
+	mux.Handle("POST /api/review/{id}/accept", s.owner(s.acceptReview))
+	mux.Handle("POST /api/review/{id}/drop", s.owner(s.dropReview))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
