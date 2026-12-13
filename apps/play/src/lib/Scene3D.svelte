@@ -8,7 +8,7 @@
 	let { maze, state: play, oncell }: { maze: Maze; state: PlayState; oncell: (e: CellEvent) => void } = $props();
 
 	interactivity();
-	const { invalidate } = useThrelte();
+	const { invalidate, scene } = useThrelte();
 
 	const css = (name: string) => new Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888');
 	const colors = {
@@ -21,6 +21,7 @@
 		goal: css('--goal'),
 		finish: css('--finish')
 	};
+	scene.background = colors.bg;
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	const rows = $derived(maze.rows.length);
@@ -65,7 +66,10 @@
 		}
 		if (camera && player) {
 			const span = Math.max(rows, cols);
-			look.lerp(player.position, k * 0.6);
+			// Small mazes stay centred; big ones follow the player so the cells stay large.
+			const follow = span > 13 ? 1 : 0.25;
+			target.set(player.position.x * follow, 0, player.position.z * follow);
+			look.lerp(target, k * 0.6);
 			camera.position.set(look.x, span * 0.55 + 4, look.z + span * 0.38 + 3);
 			camera.lookAt(look.x, 0, look.z);
 		}
@@ -98,8 +102,6 @@
 		};
 	});
 </script>
-
-<T.Color attach="background" args={[colors.bg]} />
 
 <T.PerspectiveCamera makeDefault bind:ref={camera} fov={45} near={0.1} far={500} />
 

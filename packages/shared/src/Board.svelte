@@ -67,6 +67,9 @@
 	const center = (p: Pos) => `${p[1] * cell + cell / 2},${p[0] * cell + cell / 2}`;
 	const planLine = $derived(player && plan.length ? [player, ...plan].map(center).join(' ') : '');
 	const solutionDash = ['', '6 4', '2 4'];
+	// Small boards (thumbnails) draw solid walls: gaps and rounding turn them into dots.
+	const gap = $derived(cell >= 16 ? 1 : 0);
+	const round = $derived(cell >= 16 ? cell * 0.18 : 0);
 
 	let svg: SVGSVGElement;
 	let last = '';
@@ -138,9 +141,9 @@
 			{@const x = c * cell}
 			{@const y = r * cell}
 			{#if ch === '#'}
-				<rect class="wall" x={x + 1} y={y + 1} width={cell - 2} height={cell - 2} rx={cell * 0.18} />
+				<rect class="wall" x={x + gap} y={y + gap} width={cell - 2 * gap} height={cell - 2 * gap} rx={round} />
 			{:else if visitedSet.has(key)}
-				<rect class="trail" x={x + 1} y={y + 1} width={cell - 2} height={cell - 2} rx={cell * 0.18} />
+				<rect class="trail" x={x + gap} y={y + gap} width={cell - 2 * gap} height={cell - 2 * gap} rx={round} />
 			{:else}
 				{#if litSet.has(key)}
 					<rect class="lit" x={x + cell * 0.12} y={y + cell * 0.12} width={cell * 0.76} height={cell * 0.76} rx={cell * 0.16} />

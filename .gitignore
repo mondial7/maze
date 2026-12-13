@@ -6,3 +6,5 @@ wasm_exec.js
 build/
 *.db
 apps/*/static/engine/
+test-results/
+playwright-report/

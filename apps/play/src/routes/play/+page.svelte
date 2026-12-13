@@ -85,7 +85,9 @@
 		announcement = describeState(session.state);
 		buzz(event);
 		save();
-		if (session.state.status !== 'playing') queueMicrotask(() => dialog?.showModal());
+		// Wait before the dialog: you see your last step land, and the tap that ended the game
+		// cannot fall through as a click on the dialog's buttons (a ghost click on phones).
+		if (session.state.status !== 'playing') setTimeout(() => dialog?.showModal(), 450);
 	}
 
 	function buzz(event: StepEvent) {
