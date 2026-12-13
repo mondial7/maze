@@ -85,3 +85,15 @@ func (g *Game) Move(p Pos) error {
 	}
 	return nil
 }
+
+// Replay rebuilds a game from its moves, the start left out. On an illegal move it returns the
+// game as it stood before that move, with the error.
+func Replay(m *Maze, moves []Pos) (*Game, error) {
+	g := NewGame(m)
+	for i, p := range moves {
+		if err := g.Move(p); err != nil {
+			return g, fmt.Errorf("move %d: %w", i+1, err)
+		}
+	}
+	return g, nil
+}

@@ -153,3 +153,25 @@ func TestNewGame_StartWithNoWayOutIsLost(t *testing.T) {
 		t.Errorf("Status() = %v, want LostTrapped", got)
 	}
 }
+
+func TestReplay_RebuildsAGameFromItsMoves(t *testing.T) {
+	m := mustMaze(t, "S.oF")
+	g, err := Replay(m, []Pos{{0, 1}, {0, 2}})
+	if err != nil {
+		t.Fatalf("Replay: %v", err)
+	}
+	if g.Pos() != (Pos{0, 2}) || g.GoalsLeft() != 0 || !g.Visited(Pos{0, 1}) {
+		t.Errorf("Replay gave pos %v, goals left %d", g.Pos(), g.GoalsLeft())
+	}
+}
+
+func TestReplay_StopsAtTheFirstIllegalMove(t *testing.T) {
+	m := mustMaze(t, "S.oF")
+	g, err := Replay(m, []Pos{{0, 1}, {0, 0}})
+	if !errors.Is(err, ErrIllegalMove) {
+		t.Errorf("error = %v, want ErrIllegalMove", err)
+	}
+	if g == nil || g.Pos() != (Pos{0, 1}) {
+		t.Errorf("Replay should return the game as it stood before the bad move")
+	}
+}
