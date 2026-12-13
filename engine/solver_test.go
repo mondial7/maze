@@ -64,3 +64,50 @@ func TestSolve_CountsSolutions(t *testing.T) {
 		})
 	}
 }
+
+func TestSearch_StopsAtTheNodeBudget(t *testing.T) {
+	m := mustMaze(t, "S.....o.....F")
+	got := Search(m, SearchOptions{Limit: 4, MaxNodes: 5})
+	if got.Complete {
+		t.Errorf("Complete = true with a budget of 5 nodes on a 13-cell corridor, want false")
+	}
+	if got.Nodes > 5 {
+		t.Errorf("Nodes = %d, want at most the budget of 5", got.Nodes)
+	}
+}
+
+func TestSearch_GivesUpEarlyWhenTheFinishIsCutOff(t *testing.T) {
+	// A wide open room explodes without pruning; the walled-in finish makes it hopeless from the first step.
+	m := mustMaze(t,
+		"S.......",
+		"........",
+		"........",
+		"........",
+		"........",
+		"......##",
+		"......#F",
+	)
+	got := Search(m, SearchOptions{Limit: 4, MaxNodes: 1000})
+	if !got.Complete || len(got.Paths) != 0 {
+		t.Errorf("Search = %d paths, complete %v, want 0 paths, complete", len(got.Paths), got.Complete)
+	}
+}
+
+func TestSearch_PrunesBranchesThatStrandAGoal(t *testing.T) {
+	m := mustMaze(t,
+		"S.......",
+		"........",
+		"........",
+		"........",
+		"........",
+		"........",
+		"o......F",
+	)
+	got := Search(m, SearchOptions{Limit: 1, MaxNodes: 1_000_000})
+	if !got.Complete && len(got.Paths) == 0 {
+		t.Fatalf("Search found nothing within a million nodes")
+	}
+	for _, p := range got.Paths {
+		replay(t, m, p)
+	}
+}

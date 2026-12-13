@@ -1,0 +1,20 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$MAZE_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# A new service worker must be seen at once, or phones keep an old app.
+	@sw path /service-worker.js /studio/service-worker.js
+	header @sw Cache-Control "no-cache"
+	@immutable path /_app/immutable/* /studio/_app/immutable/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy 127.0.0.1:8080
+}

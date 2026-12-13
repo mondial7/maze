@@ -1,0 +1,17 @@
+{
+	"name": "Maze Studio",
+	"short_name": "Studio",
+	"description": "Design, generate and publish Maze puzzles.",
+	"id": "/studio/",
+	"start_url": "/studio/",
+	"scope": "/studio/",
+	"display": "standalone",
+	"background_color": "#f3efe6",
+	"theme_color": "#f3efe6",
+	"icons": [
+		{ "src": "/studio/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+		{ "src": "/studio/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/studio/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/studio/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

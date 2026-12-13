@@ -6,21 +6,10 @@ import (
 	"testing"
 )
 
-// mustMaze builds a maze from rows of characters: # wall, . path, o goal, S start, F finish.
+// mustMaze builds a maze from its text form: # wall, . path, o goal, S start, F finish.
 func mustMaze(t *testing.T, rows ...string) *Maze {
 	t.Helper()
-	cells := map[rune]Cell{'#': Wall, '.': Path, 'o': Goal, 'S': Start, 'F': Finish}
-	grid := make([][]Cell, len(rows))
-	for r, row := range rows {
-		for _, ch := range row {
-			c, ok := cells[ch]
-			if !ok {
-				t.Fatalf("mustMaze: unknown character %q", ch)
-			}
-			grid[r] = append(grid[r], c)
-		}
-	}
-	m, err := NewMaze("test", grid)
+	m, err := ParseRows("test", rows)
 	if err != nil {
 		t.Fatalf("mustMaze: %v", err)
 	}
@@ -162,5 +151,27 @@ func TestNewGame_StartWithNoWayOutIsLost(t *testing.T) {
 	g := NewGame(mustMaze(t, "S#F"))
 	if got := g.Status(); got != LostTrapped {
 		t.Errorf("Status() = %v, want LostTrapped", got)
+	}
+}
+
+func TestReplay_RebuildsAGameFromItsMoves(t *testing.T) {
+	m := mustMaze(t, "S.oF")
+	g, err := Replay(m, []Pos{{0, 1}, {0, 2}})
+	if err != nil {
+		t.Fatalf("Replay: %v", err)
+	}
+	if g.Pos() != (Pos{0, 2}) || g.GoalsLeft() != 0 || !g.Visited(Pos{0, 1}) {
+		t.Errorf("Replay gave pos %v, goals left %d", g.Pos(), g.GoalsLeft())
+	}
+}
+
+func TestReplay_StopsAtTheFirstIllegalMove(t *testing.T) {
+	m := mustMaze(t, "S.oF")
+	g, err := Replay(m, []Pos{{0, 1}, {0, 0}})
+	if !errors.Is(err, ErrIllegalMove) {
+		t.Errorf("error = %v, want ErrIllegalMove", err)
+	}
+	if g == nil || g.Pos() != (Pos{0, 1}) {
+		t.Errorf("Replay should return the game as it stood before the bad move")
 	}
 }
