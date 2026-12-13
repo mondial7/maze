@@ -39,6 +39,8 @@ type Deps struct {
 	Now         func() time.Time
 	NewID       func() string
 	Log         *slog.Logger
+	PlayDir     string // the Play app build, served at /
+	StudioDir   string // the Studio app build, served at /studio/
 	Briefer     Briefer
 	Designer    Designer
 	Critic      Critic
@@ -80,6 +82,13 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
+	// Both apps share this origin on purpose, so the two PWAs share IndexedDB.
+	if d.PlayDir != "" {
+		mux.Handle("/", spa{d.PlayDir})
+	}
+	if d.StudioDir != "" {
+		mux.Handle("/studio/", http.StripPrefix("/studio", spa{d.StudioDir}))
+	}
 	return s.cors(mux)
 }
 
