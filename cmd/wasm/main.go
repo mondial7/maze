@@ -19,6 +19,8 @@ func main() {
 		"generate":     js.FuncOf(func(_ js.Value, a []js.Value) any { return bridge.Generate(str(a, 0), str(a, 1)) }),
 		"importLegacy": js.FuncOf(func(_ js.Value, a []js.Value) any { return bridge.ImportLegacy(str(a, 0)) }),
 	}))
-	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("maze-engine-ready"))
+	if g := js.Global(); g.Get("dispatchEvent").Type() == js.TypeFunction {
+		g.Call("dispatchEvent", g.Get("Event").New("maze-engine-ready"))
+	}
 	select {}
 }
