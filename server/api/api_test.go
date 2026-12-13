@@ -2,7 +2,9 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +17,8 @@ import (
 )
 
 const token = "s3cret"
+
+type testHandler = http.Handler
 
 // testDeps wires the API to a temp SQLite store; SQLite on a temp file is fast and honest.
 func testDeps(t *testing.T) Deps {
@@ -143,5 +147,27 @@ func TestCORS(t *testing.T) {
 				t.Error("no Access-Control-Allow-Headers")
 			}
 		})
+	}
+}
+
+// brokenStore fails every call it overrides; the embedded nil Store panics on anything else.
+type brokenStore struct{ Store }
+
+var errDisk = errors.New("disk on fire")
+
+func (brokenStore) Published(context.Context) ([]store.Maze, error) { return nil, errDisk }
+func (brokenStore) Since(context.Context, int64) ([]store.Maze, int64, error) {
+	return nil, 0, errDisk
+}
+
+func TestStoreFailureIs500(t *testing.T) {
+	d := testDeps(t)
+	d.Store = brokenStore{}
+	h := New(d)
+	for _, path := range []string{"/api/mazes", "/api/sync?since=0"} {
+		r := do(t, h, "GET", path, nil, true)
+		if r.code != 500 || bytes.Contains(r.body, []byte("fire")) {
+			t.Errorf("GET %s = %d %s, want a 500 that hides the cause", path, r.code, r.body)
+		}
 	}
 }

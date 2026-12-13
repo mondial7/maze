@@ -50,7 +50,10 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
+	mux.HandleFunc("GET /api/mazes", s.listMazes)
+	mux.HandleFunc("GET /api/mazes/{id}", s.getMaze)
 	mux.Handle("GET /api/sync", s.owner(s.pull))
+	mux.Handle("POST /api/sync", s.owner(s.push))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
