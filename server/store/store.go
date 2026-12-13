@@ -1,0 +1,121 @@
+// Package store keeps mazes, the review queue and batch jobs in SQLite.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	_ "modernc.org/sqlite" // pure-Go driver, no cgo
+)
+
+// ErrNotFound means no record has the id asked for.
+var ErrNotFound = errors.New("not found")
+
+// Status is whether a maze is visible to players.
+type Status string
+
+const (
+	Draft     Status = "draft"
+	Published Status = "published"
+)
+
+// Maze is one stored maze. Rev is assigned by the store on every write; UpdatedAt is the
+// client's clock in milliseconds and decides which of two edits wins.
+type Maze struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Maze      json.RawMessage `json:"maze"`
+	Status    Status          `json:"status"`
+	Rev       int64           `json:"rev"`
+	UpdatedAt int64           `json:"updatedAt"`
+	Deleted   bool            `json:"deleted"`
+}
+
+const schema = `
+CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), rev INTEGER NOT NULL);
+INSERT OR IGNORE INTO meta (id, rev) VALUES (1, 0);
+CREATE TABLE IF NOT EXISTS mazes (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	maze TEXT NOT NULL,
+	status TEXT NOT NULL,
+	rev INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL,
+	deleted INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mazes_rev ON mazes (rev);
+`
+
+// Store is a SQLite database of mazes.
+type Store struct{ db *sql.DB }
+
+// Open opens or creates the database at path.
+func Open(path string) (*Store, error) {
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	// SQLite has one writer; one connection keeps rev assignment serial.
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(schema); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("schema: %w", err)
+	}
+	return &Store{db: db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+// nextRev bumps the server-wide revision inside tx.
+func nextRev(ctx context.Context, tx *sql.Tx) (int64, error) {
+	var rev int64
+	err := tx.QueryRowContext(ctx, `UPDATE meta SET rev = rev + 1 WHERE id = 1 RETURNING rev`).Scan(&rev)
+	return rev, err
+}
+
+// PutMaze writes m with a new rev.
+func (s *Store) PutMaze(ctx context.Context, m Maze) (Maze, bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Maze{}, false, err
+	}
+	defer tx.Rollback()
+	rev, err := nextRev(ctx, tx)
+	if err != nil {
+		return Maze{}, false, fmt.Errorf("rev: %w", err)
+	}
+	m.Rev = rev
+	_, err = tx.ExecContext(ctx, `INSERT INTO mazes (id, name, maze, status, rev, updated_at, deleted)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET name = excluded.name, maze = excluded.maze, status = excluded.status,
+			rev = excluded.rev, updated_at = excluded.updated_at, deleted = excluded.deleted`,
+		m.ID, m.Name, string(m.Maze), m.Status, m.Rev, m.UpdatedAt, m.Deleted)
+	if err != nil {
+		return Maze{}, false, fmt.Errorf("put maze %s: %w", m.ID, err)
+	}
+	return m, true, tx.Commit()
+}
+
+const mazeCols = `id, name, maze, status, rev, updated_at, deleted`
+
+type scanner interface{ Scan(...any) error }
+
+func scanMaze(row scanner) (Maze, error) {
+	var m Maze
+	var raw string
+	err := row.Scan(&m.ID, &m.Name, &raw, &m.Status, &m.Rev, &m.UpdatedAt, &m.Deleted)
+	m.Maze = json.RawMessage(raw)
+	return m, err
+}
+
+// GetMaze returns the maze with id, tombstones included.
+func (s *Store) GetMaze(ctx context.Context, id string) (Maze, error) {
+	m, err := scanMaze(s.db.QueryRowContext(ctx, `SELECT `+mazeCols+` FROM mazes WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Maze{}, fmt.Errorf("maze %s: %w", id, ErrNotFound)
+	}
+	return m, err
+}
