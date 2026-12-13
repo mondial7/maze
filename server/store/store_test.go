@@ -51,3 +51,45 @@ func TestGetMazeMissing(t *testing.T) {
 		t.Errorf("GetMaze(missing) err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestPutMazeLastWriteWins(t *testing.T) {
+	tests := []struct {
+		name       string
+		incomingAt int64
+		wantOK     bool
+		wantName   string
+	}{
+		{"newer wins", 200, true, "Second"},
+		{"same time wins", 100, true, "Second"},
+		{"older is ignored", 50, false, "Tiny"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := openTest(t)
+			ctx := context.Background()
+			first, _, err := s.PutMaze(ctx, maze("a", 100))
+			if err != nil {
+				t.Fatal(err)
+			}
+			in := maze("a", tt.incomingAt)
+			in.Name = "Second"
+			got, ok, err := s.PutMaze(ctx, in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ok != tt.wantOK {
+				t.Errorf("accepted = %v, want %v", ok, tt.wantOK)
+			}
+			stored, _ := s.GetMaze(ctx, "a")
+			if stored.Name != tt.wantName {
+				t.Errorf("stored name = %q, want %q", stored.Name, tt.wantName)
+			}
+			if !ok && (got.Rev != first.Rev || stored.Rev != first.Rev) {
+				t.Errorf("ignored change moved rev: got %d stored %d, want %d", got.Rev, stored.Rev, first.Rev)
+			}
+			if ok && stored.Rev <= first.Rev {
+				t.Errorf("accepted change kept rev %d, want > %d", stored.Rev, first.Rev)
+			}
+		})
+	}
+}

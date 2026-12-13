@@ -76,13 +76,21 @@ func nextRev(ctx context.Context, tx *sql.Tx) (int64, error) {
 	return rev, err
 }
 
-// PutMaze writes m with a new rev.
+// PutMaze writes m with a new rev, last write wins: if the stored maze was updated later than m,
+// m is ignored and the stored maze is returned with false.
 func (s *Store) PutMaze(ctx context.Context, m Maze) (Maze, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Maze{}, false, err
 	}
 	defer tx.Rollback()
+	cur, err := scanMaze(tx.QueryRowContext(ctx, `SELECT `+mazeCols+` FROM mazes WHERE id = ?`, m.ID))
+	switch {
+	case err == nil && cur.UpdatedAt > m.UpdatedAt:
+		return cur, false, nil
+	case err != nil && !errors.Is(err, sql.ErrNoRows):
+		return Maze{}, false, fmt.Errorf("read maze %s: %w", m.ID, err)
+	}
 	rev, err := nextRev(ctx, tx)
 	if err != nil {
 		return Maze{}, false, fmt.Errorf("rev: %w", err)
