@@ -178,6 +178,13 @@ func (s *Store) Published(ctx context.Context) ([]Maze, error) {
 	return queryMazes(ctx, s.db, `SELECT `+mazeCols+` FROM mazes WHERE status = ? AND deleted = 0 ORDER BY rev`, Published)
 }
 
+// Rev returns the latest rev handed out.
+func (s *Store) Rev(ctx context.Context) (int64, error) {
+	var rev int64
+	err := s.db.QueryRowContext(ctx, `SELECT rev FROM meta WHERE id = 1`).Scan(&rev)
+	return rev, err
+}
+
 // Since returns every maze written after rev, tombstones included, and the current rev.
 func (s *Store) Since(ctx context.Context, rev int64) ([]Maze, int64, error) {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})

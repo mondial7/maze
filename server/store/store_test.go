@@ -175,3 +175,16 @@ func TestSetStatus(t *testing.T) {
 		t.Errorf("SetStatus(missing) err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestRev(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	if rev, err := s.Rev(ctx); err != nil || rev != 0 {
+		t.Errorf("Rev on empty store = %d, %v; want 0", rev, err)
+	}
+	put(t, s, maze("a", 1))
+	put(t, s, maze("b", 1))
+	if rev, err := s.Rev(ctx); err != nil || rev != 2 {
+		t.Errorf("Rev = %d, %v; want 2", rev, err)
+	}
+}
