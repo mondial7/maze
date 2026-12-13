@@ -50,7 +50,7 @@ func TestCritiqueFailures(t *testing.T) {
 		model *fakeModel
 	}{
 		{"model error", &fakeModel{err: boom}},
-		{"no tool call", &fakeModel{script: []Response{{Text: "nice maze"}}}},
+		{"no tool call twice", &fakeModel{script: []Response{{Text: "nice maze"}, {Text: "really nice"}}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -58,5 +58,17 @@ func TestCritiqueFailures(t *testing.T) {
 				t.Error("err = nil, want an error")
 			}
 		})
+	}
+}
+
+func TestCritiqueRetriesOnceWithoutToolCall(t *testing.T) {
+	m, _ := engine.ParseRows("Tiny", []string{"S.F"})
+	f := &fakeModel{script: []Response{{Text: "nice maze"}, call("critique", map[string]any{"summary": "ok", "suggestions": []any{}})}}
+	got, err := NewCritic(f).Critique(context.Background(), m, engine.Analyze(m), style.Profile{})
+	if err != nil || got.Summary != "ok" {
+		t.Fatalf("Critique = %+v, %v; want ok after one retry", got, err)
+	}
+	if len(f.requests) != 2 || !strings.Contains(lastText(f.requests[1]), "critique") {
+		t.Errorf("retry request = %+v, want a reminder to call critique", f.requests[len(f.requests)-1].Messages)
 	}
 }
