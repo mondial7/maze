@@ -111,3 +111,13 @@ test('the 3D view plays with the keyboard', async ({ page, isMobile }, info) => 
 	await page.waitForTimeout(600);
 	if (shots) await page.screenshot({ path: `${shots}/3d-${info.project.name}.png` });
 });
+
+test('a wide maze fits an iPhone-sized screen', async ({ page }) => {
+	await page.setViewportSize({ width: 393, height: 852 });
+	const rows = ['#################', 'S...............F', '#################'];
+	const code = Buffer.from(JSON.stringify({ v: 1, name: 'Wide', rows })).toString('base64url');
+	await page.goto(`/play?m=${code}`);
+	const box = (await page.getByRole('application').boundingBox())!;
+	expect(box.x).toBeGreaterThanOrEqual(0);
+	expect(box.x + box.width).toBeLessThanOrEqual(393);
+});

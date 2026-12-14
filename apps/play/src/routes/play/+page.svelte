@@ -32,7 +32,10 @@
 
 	const play = $derived(s?.state);
 	const maze = $derived(s?.maze);
-	const cell = $derived(maze ? fitCell(boxW, boxH, maze.rows.length, maze.rows[0].length, 28, 72) : 40);
+	// The stage's padding (var(--space-2) each side) is not room for the board. Phones get a smaller
+	// minimum cell, so boards up to ~18 columns still fit an iPhone's width instead of scrolling.
+	const minCell = $derived(boxW && boxW < 600 ? 20 : 28);
+	const cell = $derived(maze ? fitCell(boxW - 16, boxH - 16, maze.rows.length, maze.rows[0].length, minCell, 72) : 40);
 	const over = $derived(play && play.status !== 'playing');
 	const totalGoals = $derived(maze ? maze.rows.join('').split('o').length - 1 : 0);
 
@@ -347,7 +350,12 @@
 	.stage {
 		position: relative;
 		min-height: 0;
+		min-width: 0;
 		display: grid;
+		/* minmax(0, …) keeps a board wider than the screen from stretching the track (and being
+		   clipped on both sides): it stays in the stage and scrolls instead. */
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
 		place-items: center;
 		padding: var(--space-2);
 	}
